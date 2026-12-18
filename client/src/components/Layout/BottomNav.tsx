@@ -59,6 +59,7 @@ export default function BottomNav() {
   const location = useLocation()
   const create = useCreateAction()
   const [moreOpen, setMoreOpen] = useState(false)
+  const navRef = useRef<HTMLElement>(null)
   const moreRef = useRef<HTMLDivElement>(null)
   const moreButtonRef = useRef<HTMLButtonElement>(null)
 
@@ -98,11 +99,38 @@ export default function BottomNav() {
     }
   }, [moreOpen])
 
+  useEffect(() => {
+    function navigateTabs(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.repeat ||
+          event.altKey || event.shiftKey || event.metaKey === event.ctrlKey ||
+          (event.key !== '[' && event.key !== ']')) return
+      const target = event.target
+      if (target instanceof HTMLElement &&
+          (target.isContentEditable || target.closest('input, textarea, select, [role="textbox"], dialog, [role="dialog"]'))) return
+      const mobile = navRef.current
+      const isMobile = Boolean(mobile?.getClientRects().length)
+      const row = isMobile ? mobile : document.querySelector('.trek-nav-pill')
+      const tabs = Array.from(row?.querySelectorAll<HTMLElement>('[data-primary-destination]') ?? [])
+      const current = tabs.findIndex(tab => tab.getAttribute('aria-current') === 'page')
+      if (current < 0) return
+      event.preventDefault()
+      const next = tabs[current + (event.key === '[' ? -1 : 1)]
+      if (next?.closest('[hidden]')) moreButtonRef.current?.focus()
+      else next?.focus()
+      next?.click()
+    }
+
+    window.addEventListener('keydown', navigateTabs)
+    return () => window.removeEventListener('keydown', navigateTabs)
+  }, [])
+
   const renderItem = ({ to, label, icon: Icon }: NavItem) => {
     const active = isActive(to)
     return (
       <button
         key={to}
+        data-primary-destination
+        aria-current={active ? 'page' : undefined}
         onClick={() => navigate(to)}
         className="flex flex-col items-center gap-1 py-1 px-1 min-w-0"
         style={{ color: active ? (dark ? '#fff' : 'oklch(0.22 0 0)') : (dark ? 'oklch(0.6 0 0)' : 'oklch(0.62 0.01 65)') }}
@@ -115,6 +143,7 @@ export default function BottomNav() {
 
   return (
     <nav
+      ref={navRef}
       className="md:hidden fixed z-[60] flex items-center"
       style={{
         left: 12, right: 12,
@@ -181,6 +210,7 @@ export default function BottomNav() {
                 <button
                   key={to}
                   type="button"
+                  data-primary-destination
                   onClick={() => { navigate(to); setMoreOpen(false) }}
                   aria-current={isActive(to) ? 'page' : undefined}
                   className="flex w-full items-center gap-3 rounded-xl px-3 text-left text-sm text-content transition-colors hover:bg-[var(--bg-hover)] focus-visible:bg-[var(--bg-hover)]"
