@@ -175,6 +175,8 @@ A self-hosted, real-time collaborative travel planner — with maps, budgets, pa
 
 ## Get started in 30 seconds
 
+Press **⌘[** or **⌘]** to move to the previous or next destination in the main navigation. If your browser reserves those shortcuts for Back and Forward, use **Ctrl+[** or **Ctrl+]**.
+
 ```bash
 ENCRYPTION_KEY=$(openssl rand -hex 32) docker run -d -p 3000:3000 \
   -e ENCRYPTION_KEY=$ENCRYPTION_KEY \

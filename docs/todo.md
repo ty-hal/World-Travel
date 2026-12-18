@@ -1,5 +1,7 @@
 # TREK audit backlog
 
+- [x] Add bracket shortcuts to desktop and mobile primary navigation. The isolated screenshot test covers both layouts.
+
 - [x] Verify dashboard photo contrast, planner panels and daily spending in isolated desktop/mobile captures.
 
 - [x] TREK lint/server fixes (2026-12-03): restored missing Journey hooks/RPC wiring without changing access grants; retired destructive migration 187 in its existing slot and added seeded upgrade preservation coverage. Preserved typed weather cooldown status, handled rejecting promise cleanup, and isolated provider caches/fixtures. Verification: workspace lint has 0 errors; server typecheck passed; all 5,229 server tests and 164 shared tests passed, with no unhandled test errors. Existing nonfatal warnings remain. Pre-existing edits and staging were preserved; no personal database migration or GUI capture was run.

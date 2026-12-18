@@ -15,6 +15,23 @@ test('dashboard', async ({ page, shot }) => {
   await shot.page_('DashboardWidgets')
 })
 
+test('primary tab keyboard navigation on desktop and mobile', async ({ page, shot }) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/dashboard')
+    await clearNotices(page)
+    const tabs = page.locator('[data-primary-destination]:visible')
+    await expect(tabs.first()).toHaveAttribute('aria-current', 'page')
+    const nextPath = await page.locator('.trek-nav-pill [data-primary-destination]').nth(1).getAttribute('href')
+    await page.keyboard.press('Control+]')
+    await expect(page).toHaveURL(url => url.pathname === nextPath)
+    await expect(tabs.nth(1)).toHaveAttribute('aria-current', 'page')
+    await shot.page_(`PrimaryTabKeyboard-${width}`)
+    await page.keyboard.press('Meta+[')
+    await expect(page).toHaveURL(/\/dashboard$/)
+  }
+})
+
 test('trip list title spacing', async ({ page, shot }) => {
   await page.getByRole('button', { name: 'List' }).click()
   const card = page.locator('.trip-card').filter({ hasText: 'Climate sampler:' }).first()
