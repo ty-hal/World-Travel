@@ -185,7 +185,7 @@ export function PlacesHeader(S: SidebarState) {
               >
                 <span style={{
                   position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  transition: 'opacity 0.18s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                  transition: 'opacity 0.18s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
                   opacity: selectMode ? 0 : 1,
                   transform: selectMode ? 'rotate(-90deg) scale(0.6)' : 'rotate(0) scale(1)',
                 }}>
@@ -193,7 +193,7 @@ export function PlacesHeader(S: SidebarState) {
                 </span>
                 <span style={{
                   position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  transition: 'opacity 0.18s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                  transition: 'opacity 0.18s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
                   opacity: selectMode ? 1 : 0,
                   transform: selectMode ? 'rotate(0) scale(1)' : 'rotate(90deg) scale(0.6)',
                 }}>

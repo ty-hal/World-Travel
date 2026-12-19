@@ -132,8 +132,11 @@ export default function BottomNav() {
         data-primary-destination
         aria-current={active ? 'page' : undefined}
         onClick={() => navigate(to)}
-        className="flex flex-col items-center gap-1 py-1 px-1 min-w-0"
-        style={{ color: active ? (dark ? '#fff' : 'oklch(0.22 0 0)') : (dark ? 'oklch(0.6 0 0)' : 'oklch(0.62 0.01 65)') }}
+        className="flex flex-col items-center gap-1 py-1.5 px-2.5 min-w-0 rounded-2xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        style={{
+          color: active ? (dark ? '#fff' : 'oklch(0.18 0 0)') : (dark ? 'oklch(0.66 0 0)' : 'oklch(0.55 0.01 65)'),
+          background: active ? (dark ? 'oklch(1 0 0 / 0.12)' : 'oklch(0.22 0 0 / 0.08)') : 'transparent',
+        }}
       >
         <Icon size={21} strokeWidth={active ? 2.4 : 1.9} />
         <span className="text-[10px] font-semibold tracking-tight truncate max-w-full">{label}</span>

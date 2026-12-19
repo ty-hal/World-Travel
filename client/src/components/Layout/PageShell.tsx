@@ -34,7 +34,10 @@ export default function PageShell({
   return (
     <div className={`min-h-screen${className ? ' ' + className : ''}`} style={background ? { background } : undefined}>
       <Navbar {...navbar} />
-      <div className={contentClassName} style={{ paddingTop: navOffset, ...contentStyle }}>
+      <div
+        className={`pb-[calc(var(--bottom-nav-height,84px)+env(safe-area-inset-bottom))] md:pb-0${contentClassName ? ' ' + contentClassName : ''}`}
+        style={{ paddingTop: navOffset, ...contentStyle }}
+      >
         {children}
       </div>
     </div>

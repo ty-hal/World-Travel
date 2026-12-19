@@ -35,13 +35,13 @@ function MobileStats({ data, stats, countries, resolveName, t, dark }: { data: A
         ))}
       </div>
       {/* Continents */}
-      <div className="grid grid-cols-6 gap-1">
+      <div className="grid grid-cols-3 sm:grid-cols-6 gap-x-2 gap-y-1">
         {['Europe', 'Asia', 'North America', 'South America', 'Africa', 'Oceania'].map(cont => {
           const count = continents?.[cont] || 0
           return (
-            <div key={cont} className="text-center py-1">
-              <p className="text-base font-bold tabular-nums" style={{ color: count > 0 ? tp : (dark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.12)') }}>{count}</p>
-              <p className="text-[8px] font-semibold uppercase" style={{ color: count > 0 ? tf : (dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)') }}>{CL[cont]}</p>
+            <div key={cont} className="text-center py-1 min-w-0">
+              <p className="text-base font-bold tabular-nums" style={{ color: count > 0 ? tp : (dark ? '#94a3b8' : '#64748b') }}>{count}</p>
+              <p className="text-[9px] font-semibold uppercase tracking-wide truncate" style={{ color: count > 0 ? tf : (dark ? '#94a3b8' : '#64748b') }}>{CL[cont]}</p>
             </div>
           )
         })}
@@ -128,6 +128,39 @@ export default function AtlasPage(): React.ReactElement {
       <div style={{ position: 'fixed', top: 'var(--nav-h)', left: 0, right: 0, bottom: 'env(safe-area-inset-bottom, 0px)' }}>
         {/* Map */}
         <div ref={mapRef} className="atlas-map-host" style={{ position: 'absolute', inset: 0, zIndex: 1, background: atlasMapBackground(dark) }} />
+
+        {/* Atlas color legend pill */}
+        <div
+          className="atlas-chrome hidden sm:flex items-center gap-3"
+          aria-label="Map legend"
+          style={{
+            position: 'absolute',
+            top: 14,
+            left: 14,
+            zIndex: 10,
+            padding: '6px 12px',
+            borderRadius: 999,
+            fontSize: 11,
+            fontWeight: 600,
+            color: dark ? '#e2e8f0' : '#1e293b',
+            background: dark ? 'rgba(15, 23, 42, 0.82)' : 'rgba(255, 255, 255, 0.88)',
+            border: dark ? '1px solid rgba(148, 163, 184, 0.25)' : '1px solid rgba(15, 23, 42, 0.12)',
+            backdropFilter: 'blur(12px)',
+            WebkitBackdropFilter: 'blur(12px)',
+          }}
+        >
+          {[
+            { color: '#22c55e', label: 'Visited' },
+            { color: '#3b82f6', label: 'Planned' },
+            { color: '#a855f7', label: 'Lived' },
+            { color: '#f59e0b', label: 'Bucket List' },
+          ].map(item => (
+            <span key={item.label} className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span style={{ width: 8, height: 8, borderRadius: '50%', background: item.color, display: 'inline-block' }} />
+              {item.label}
+            </span>
+          ))}
+        </div>
 
         {/* Region tooltip (custom, always on top, ref-controlled to avoid re-renders) */}
         <div ref={regionTooltipRef} className="atlas-chrome" style={{
