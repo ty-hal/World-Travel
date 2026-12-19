@@ -41,7 +41,8 @@ export default function PoiCategoryPill({ active, onToggle, loadingKeys, errorKe
                 onClick={() => onToggle(cat.key)}
                 aria-pressed={on}
                 aria-label={t(cat.labelKey)}
-                className={on ? '' : 'text-content-muted'}
+                title={t(cat.labelKey)}
+                className={on ? 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent' : 'text-content-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'}
                 style={{
                   position: 'relative',
                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',

@@ -241,7 +241,7 @@ export default function JourneyPage() {
                 <span className="text-[13px] text-zinc-500">
                   {filteredJourneys.length === 0
                     ? t('journey.search.noResults', { query: searchQuery.trim() })
-                    : `${filteredJourneys.length} ${t('journey.frontpage.journeys')}`}
+                    : `${filteredJourneys.length} ${filteredJourneys.length === 1 ? 'Journey' : t('journey.frontpage.journeys')}`}
                 </span>
               </div>
             )}
@@ -250,7 +250,7 @@ export default function JourneyPage() {
             {!searchQuery.trim() && (
               <div className="mb-4 flex items-center justify-between">
                 <span className="text-[11px] font-bold tracking-[0.14em] uppercase text-zinc-500">{t("journey.frontpage.allJourneys")}</span>
-                <span className="text-[11px] text-zinc-400">{journeys.length} {t('journey.frontpage.journeys')}</span>
+                <span className="text-[11px] text-zinc-400">{journeys.length} {journeys.length === 1 ? 'Journey' : t('journey.frontpage.journeys')}</span>
               </div>
             )}
 

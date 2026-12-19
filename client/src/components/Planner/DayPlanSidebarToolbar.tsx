@@ -238,7 +238,7 @@ export function DayPlanSidebarToolbar({
               >
                 <span style={{
                   position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  transition: 'opacity 0.2s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                  transition: 'opacity 0.2s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
                   opacity: allExpanded ? 0 : 1,
                   transform: allExpanded ? 'translateY(-8px) scale(0.6)' : 'translateY(0) scale(1)',
                 }}>
@@ -246,7 +246,7 @@ export function DayPlanSidebarToolbar({
                 </span>
                 <span style={{
                   position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  transition: 'opacity 0.2s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                  transition: 'opacity 0.2s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
                   opacity: allExpanded ? 1 : 0,
                   transform: allExpanded ? 'translateY(0) scale(1)' : 'translateY(8px) scale(0.6)',
                 }}>

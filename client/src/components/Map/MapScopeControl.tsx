@@ -56,9 +56,11 @@ export function MapScopeControl({ value, onChange, daySelected, embedded = false
             fontSize: 13,
             fontWeight: value === opt.id ? 600 : 500,
             lineHeight: 1,
-            color: value === opt.id ? 'var(--accent-text)' : 'var(--text-secondary)',
+            color: opt.disabled
+              ? 'var(--text-muted)'
+              : value === opt.id ? 'var(--accent-text)' : 'var(--text-secondary)',
             background: value === opt.id ? 'var(--accent)' : 'transparent',
-            opacity: opt.disabled ? 0.45 : 1,
+            opacity: opt.disabled ? 0.72 : 1,
             cursor: opt.disabled ? 'not-allowed' : 'pointer',
             border: 'none',
             fontFamily: 'inherit',

@@ -534,10 +534,10 @@ export default function TripPlannerPage(): React.ReactElement | null {
                 aria-controls="trip-itinerary-panel"
                 onClick={() => setLeftCollapsed(c => !c)}
                 style={{
-                  position: leftCollapsed ? 'fixed' : 'absolute', top: leftCollapsed ? 'calc(var(--nav-h) + 44px + 14px)' : 14, left: leftCollapsed ? 10 : undefined, right: leftCollapsed ? undefined : -28, zIndex: -1,
-                  width: 44, height: 44, borderRadius: leftCollapsed ? 10 : '0 10px 10px 0',
-                  background: leftCollapsed ? '#000' : 'var(--sidebar-bg)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
-                  boxShadow: leftCollapsed ? '0 2px 12px rgba(0,0,0,0.2)' : 'none', border: 'none',
+                  position: leftCollapsed ? 'fixed' : 'absolute', top: leftCollapsed ? 'calc(var(--nav-h) + 44px + 14px)' : 14, left: leftCollapsed ? 10 : undefined, right: leftCollapsed ? undefined : -36, zIndex: 25,
+                  width: leftCollapsed ? 44 : 36, height: 44, borderRadius: leftCollapsed ? 10 : '0 10px 10px 0',
+                  background: leftCollapsed ? '#000' : 'var(--bg-card)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
+                  boxShadow: leftCollapsed ? '0 2px 12px rgba(0,0,0,0.2)' : '2px 2px 10px rgba(0,0,0,0.12)', border: leftCollapsed ? 'none' : '1px solid var(--border-faint)', borderLeft: leftCollapsed ? 'none' : 'none',
                   cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                   color: leftCollapsed ? '#fff' : 'var(--text-faint)', transition: 'color 0.15s',
                 }}
@@ -625,10 +625,10 @@ export default function TripPlannerPage(): React.ReactElement | null {
                 aria-controls="trip-places-panel"
                 onClick={() => setRightCollapsed(c => !c)}
                 style={{
-                  position: rightCollapsed ? 'fixed' : 'absolute', top: rightCollapsed ? 'calc(var(--nav-h) + 44px + 14px)' : 14, right: rightCollapsed ? 10 : undefined, left: rightCollapsed ? undefined : -28, zIndex: -1,
-                  width: 44, height: 44, borderRadius: rightCollapsed ? 10 : '10px 0 0 10px',
-                  background: rightCollapsed ? '#000' : 'var(--sidebar-bg)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
-                  boxShadow: rightCollapsed ? '0 2px 12px rgba(0,0,0,0.2)' : 'none', border: 'none',
+                  position: rightCollapsed ? 'fixed' : 'absolute', top: rightCollapsed ? 'calc(var(--nav-h) + 44px + 14px)' : 14, right: rightCollapsed ? 10 : undefined, left: rightCollapsed ? undefined : -36, zIndex: 25,
+                  width: rightCollapsed ? 44 : 36, height: 44, borderRadius: rightCollapsed ? 10 : '10px 0 0 10px',
+                  background: rightCollapsed ? '#000' : 'var(--bg-card)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
+                  boxShadow: rightCollapsed ? '0 2px 12px rgba(0,0,0,0.2)' : '-2px 2px 10px rgba(0,0,0,0.12)', border: rightCollapsed ? 'none' : '1px solid var(--border-faint)', borderRight: rightCollapsed ? 'none' : 'none',
                   cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                   color: rightCollapsed ? '#fff' : 'var(--text-faint)', transition: 'color 0.15s',
                 }}
