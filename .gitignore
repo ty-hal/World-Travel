@@ -66,3 +66,6 @@ test-data
 
 .run
 .full-review
+
+# Local CodeGraph index
+.codegraph/
