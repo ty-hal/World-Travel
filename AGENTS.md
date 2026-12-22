@@ -1,6 +1,7 @@
 # TREK travel planner
 
 Workspace commands: [../AGENTS.md](../AGENTS.md). Use `make help` for targets and `README.md` for screenshot testing. Read `docs/lessons.md` before changes; track work in `docs/todo.md`.
+This repo has a `.codegraph/` index — use `codegraph explore --no-color "<Symbol>"` / `codegraph node` for structural navigation instead of reading whole files.
 
 ## Local access and data safety
 
