@@ -6,6 +6,7 @@ import apiClient, { mapsApi, pluginsApi, type PluginAtlasLayer } from '../../api
 import L from 'leaflet'
 import type { GeoJsonFeatureCollection } from '../../types'
 import { A2_TO_A3, atlasVisitedColorMap, normalizeRegionName, type AtlasData, type CountryDetail, type BucketItem } from './atlasModel'
+import { createAtlasRegionLoader, type AtlasRegionLoader } from './atlasRegionLoader'
 import { continentForCountry } from '@trek/shared'
 import { atlasMaxBounds, atlasUnvisitedLandFill, atlasWorldZoom, ATLAS_WORLD_LAT, ATLAS_WORLD_ZOOM } from '../../components/Map/leafletTiles'
 
@@ -55,7 +56,7 @@ export function useAtlas() {
   const [pluginLayers, setPluginLayers] = useState<PluginAtlasLayer[]>([])
   const pluginLayerRef = useRef<L.GeoJSON | null>(null)
   const regionLayerRef = useRef<L.GeoJSON | null>(null)
-  const regionGeoCache = useRef<Record<string, GeoJsonFeatureCollection>>({})
+  const regionLoaderRef = useRef<AtlasRegionLoader | null>(null)
   const [showRegions, setShowRegions] = useState(false)
   const [regionGeoLoaded, setRegionGeoLoaded] = useState(0)
   const regionTooltipRef = useRef<HTMLDivElement>(null)
@@ -167,31 +168,36 @@ export function useAtlas() {
       .catch(() => setPluginLayers([]))
   }, [])
 
+  // Own the region loader for the hook lifetime. Created in an effect so
+  // StrictMode's setup/cleanup/setup cycle yields a fresh, non-disposed loader.
+  useEffect(() => {
+    regionLoaderRef.current = createAtlasRegionLoader({
+      fetchRegions: (countries, signal) =>
+        apiClient.get(`/addons/atlas/regions/geo?countries=${countries.join(',')}`, { signal }).then(r => r.data),
+      onLoaded: () => setRegionGeoLoaded(v => v + 1),
+    })
+    return () => {
+      regionLoaderRef.current?.dispose()
+      regionLoaderRef.current = null
+    }
+  }, [])
+
   // Load admin-1 GeoJSON for countries visible in the current viewport
   const loadRegionsForViewportRef = useRef<() => void>(() => {})
   const loadRegionsForViewport = (): void => {
     if (!mapInstance.current) return
+    const loader = regionLoaderRef.current
+    if (!loader) return
     const bounds = mapInstance.current.getBounds()
     const toLoad: string[] = []
     for (const [code, layer] of Object.entries(country_layer_by_a2_ref.current)) {
-      if (regionGeoCache.current[code]) continue
+      if (loader.has(code)) continue
       try {
         if (bounds.intersects((layer as any).getBounds())) toLoad.push(code)
       } catch {}
     }
     if (!toLoad.length) return
-    apiClient.get(`/addons/atlas/regions/geo?countries=${toLoad.join(',')}`)
-      .then(geoRes => {
-        const geo = geoRes.data
-        if (!geo?.features) return
-        let added = false
-        for (const c of toLoad) {
-          const features = geo.features.filter((f: any) => f.properties?.iso_a2?.toUpperCase() === c)
-          if (features.length > 0) { regionGeoCache.current[c] = { type: 'FeatureCollection', features }; added = true }
-        }
-        if (added) setRegionGeoLoaded(v => v + 1)
-      })
-      .catch(() => {})
+    loader.load(toLoad)
   }
   loadRegionsForViewportRef.current = loadRegionsForViewport
 
@@ -437,7 +443,8 @@ export function useAtlas() {
       regionLayerRef.current = null
     }
 
-    if (Object.keys(regionGeoCache.current).length === 0) return
+    const regionCollections = regionLoaderRef.current?.getFeatureCollections() ?? []
+    if (regionCollections.length === 0) return
 
     // Build set of visited region codes and per-country name sets
     const visitedRegionCodes = new Set<string>()
@@ -472,7 +479,7 @@ export function useAtlas() {
 
     // Include ALL region features — visited ones get colored fill, unvisited get outline only
     const allFeatures: any[] = []
-    for (const geo of Object.values(regionGeoCache.current)) {
+    for (const geo of regionCollections) {
       for (const f of geo.features) {
         allFeatures.push(f)
       }

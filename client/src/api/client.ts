@@ -396,6 +396,15 @@ export const tripsApi = {
   copy: (id: number | string, data?: TripCopyRequest) => apiClient.post(`/trips/${id}/copy`, data || {}).then(r => r.data),
   reorder: (orderedIds: number[]) => apiClient.post('/trips/reorder', { orderedIds } satisfies TripReorderRequest).then(r => r.data),
   bundle: (id: number | string) => apiClient.get(`/trips/${id}/bundle`).then(r => r.data),
+  bundleSync: (id: number | string, etag?: string | null) => apiClient.get(`/trips/${id}/bundle`, {
+    headers: etag ? { 'If-None-Match': etag } : undefined,
+    validateStatus: status => (status >= 200 && status < 300) || status === 304,
+  }).then(r => {
+    const responseEtag = (r.headers.etag as string | undefined) ?? null
+    return r.status === 304
+      ? { notModified: true as const, data: null, etag: responseEtag ?? etag ?? null }
+      : { notModified: false as const, data: r.data, etag: responseEtag }
+  }),
   history: (id: number | string, limit = 100) => apiClient.get(`/trips/${id}/history`, { params: { limit } }).then(r => r.data),
   recordHistory: (id: number | string, data: { action: string; entityType: string; entityId?: number | string; before?: unknown; after?: unknown }) => apiClient.post(`/trips/${id}/history`, data).then(r => r.data),
   search: (id: number | string, q: string) => apiClient.get(`/trips/${id}/search`, { params: { q } }).then(r => r.data as {

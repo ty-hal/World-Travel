@@ -10,6 +10,7 @@ import { server } from '../../helpers/msw/server';
 import { http, HttpResponse } from 'msw';
 import { tripSyncManager } from '../../../src/sync/tripSyncManager';
 import { setAuthed } from '../../../src/sync/authGate';
+import { setCacheTiles, _resetOfflinePrefs } from '../../../src/sync/offlinePrefs';
 import { offlineDb, clearAll, upsertTrip } from '../../../src/db/offlineDb';
 import {
   buildTrip,
@@ -58,6 +59,7 @@ beforeEach(async () => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  _resetOfflinePrefs();
   setAuthed(false);
 });
 
@@ -230,6 +232,118 @@ describe('tripSyncManager.syncAll — bundle upsert', () => {
     expect(meta).toBeDefined();
     expect(meta!.lastSyncedAt).toBeGreaterThanOrEqual(before);
     expect(meta!.lastSyncedAt).toBeLessThanOrEqual(after);
+  });
+});
+
+// ── ETag / 304 conditional sync ────────────────────────────────────────────────
+
+describe('tripSyncManager.syncAll — ETag conditional sync', () => {
+  it('stores the ETag from a 200 bundle response', async () => {
+    const tripId = 500;
+    const bundle = makeBundle(tripId);
+    let ifNoneMatch: string | null = 'sentinel';
+
+    server.use(
+      http.get('/api/trips', () =>
+        HttpResponse.json({ trips: [buildTrip({ id: tripId, end_date: dateOffset(5) })] }),
+      ),
+      http.get(`/api/trips/${tripId}/bundle`, ({ request }) => {
+        ifNoneMatch = request.headers.get('if-none-match');
+        return HttpResponse.json(bundle, { headers: { ETag: '"v1"' } });
+      }),
+    );
+
+    await tripSyncManager.syncAll();
+
+    expect(ifNoneMatch).toBeNull();
+    const meta = await offlineDb.syncMeta.get(tripId);
+    expect(meta!.bundleEtag).toBe('"v1"');
+  });
+
+  it('sends If-None-Match and skips Dexie table writes on 304 while refreshing lastSyncedAt', async () => {
+    const tripId = 501;
+    setCacheTiles(false); // keep background tile prefetch from touching syncMeta.tilesBbox
+    const bundle = { ...makeBundle(tripId), files: [] };
+    let bundleServed = false;
+
+    server.use(
+      http.get('/api/trips', () =>
+        HttpResponse.json({ trips: [buildTrip({ id: tripId, end_date: dateOffset(5) })] }),
+      ),
+      http.get(`/api/trips/${tripId}/bundle`, () => {
+        bundleServed = true;
+        return HttpResponse.json(bundle, { headers: { ETag: '"v1"' } });
+      }),
+    );
+    await tripSyncManager.syncAll();
+    expect(bundleServed).toBe(true);
+
+    // Simulate a local row being different from the server payload; a 304 must
+    // not overwrite it because no tables should be touched.
+    const cachedTrip = (await offlineDb.trips.get(tripId))!;
+    const seededBefore = Date.now();
+    await offlineDb.trips.put({ ...cachedTrip, title: 'Local-only title' });
+    const oldMeta = (await offlineDb.syncMeta.get(tripId))!;
+    await offlineDb.syncMeta.put({ ...oldMeta, lastSyncedAt: 1, filesCachedCount: 3, tilesBbox: [1, 2, 3, 4] });
+    let capturedIfNoneMatch: string | null = null;
+
+    server.use(
+      http.get(`/api/trips/${tripId}/bundle`, ({ request }) => {
+        capturedIfNoneMatch = request.headers.get('if-none-match');
+        return new HttpResponse(null, { status: 304, headers: { ETag: '"v1"' } });
+      }),
+    );
+    await tripSyncManager.syncAll();
+
+    expect(capturedIfNoneMatch).toBe('"v1"');
+    const tripAfter = await offlineDb.trips.get(tripId);
+    expect(tripAfter!.title).toBe('Local-only title');
+    expect(await offlineDb.trips.count()).toBe(1);
+    expect(await offlineDb.days.where('trip_id').equals(tripId).count()).toBe(1);
+    const metaAfter = (await offlineDb.syncMeta.get(tripId))!;
+    expect(metaAfter.bundleEtag).toBe('"v1"');
+    expect(metaAfter.lastSyncedAt).toBeGreaterThanOrEqual(seededBefore);
+    expect(metaAfter.lastSyncedAt).toBeGreaterThan(1);
+    expect(metaAfter.filesCachedCount).toBe(3);
+    expect(metaAfter.tilesBbox).toEqual([1, 2, 3, 4]);
+  });
+
+  it('rewrites tables and updates the ETag when the server returns a new 200 bundle', async () => {
+    const tripId = 502;
+    const firstBundle = makeBundle(tripId);
+    const secondBundle = {
+      ...makeBundle(tripId),
+      trip: { ...firstBundle.trip, title: 'Updated trip title' },
+    };
+    let version = 1;
+
+    server.use(
+      http.get('/api/trips', () =>
+        HttpResponse.json({ trips: [buildTrip({ id: tripId, end_date: dateOffset(5) })] }),
+      ),
+      http.get(`/api/trips/${tripId}/bundle`, () => {
+        if (version === 1) return HttpResponse.json(firstBundle, { headers: { ETag: '"v1"' } });
+        return HttpResponse.json(secondBundle, { headers: { ETag: '"v2"' } });
+      }),
+    );
+
+    await tripSyncManager.syncAll();
+    expect((await offlineDb.syncMeta.get(tripId))!.bundleEtag).toBe('"v1"');
+
+    version = 2;
+    let capturedIfNoneMatch: string | null = null;
+    server.use(
+      http.get(`/api/trips/${tripId}/bundle`, ({ request }) => {
+        capturedIfNoneMatch = request.headers.get('if-none-match');
+        return HttpResponse.json(secondBundle, { headers: { ETag: '"v2"' } });
+      }),
+    );
+    await tripSyncManager.syncAll();
+
+    expect(capturedIfNoneMatch).toBe('"v1"');
+    const cachedTrip = await offlineDb.trips.get(tripId);
+    expect(cachedTrip!.title).toBe('Updated trip title');
+    expect((await offlineDb.syncMeta.get(tripId))!.bundleEtag).toBe('"v2"');
   });
 });
 

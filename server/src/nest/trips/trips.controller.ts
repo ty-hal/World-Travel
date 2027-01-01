@@ -22,6 +22,7 @@ import { diskStorage } from 'multer';
 import path from 'path';
 import fs from 'fs';
 import { v4 as uuidv4 } from 'uuid';
+import { createHash } from 'node:crypto';
 import type { User } from '../../types';
 import { TripsService } from './trips.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -386,12 +387,33 @@ export class TripsController {
   }
 
   @Get(':id/bundle')
-  bundle(@CurrentUser() user: User, @Param('id') id: string) {
+  bundle(
+    @CurrentUser() user: User,
+    @Param('id') id: string,
+    @Headers('if-none-match') ifNoneMatch?: string,
+    @Res({ passthrough: true }) res?: Response,
+  ) {
     const trip = this.trips.get(id, user.id) as { user_id: number } | undefined;
     if (!trip) {
       throw new HttpException({ error: 'Trip not found' }, 404);
     }
-    return this.trips.bundle(id, trip);
+    const payload = this.trips.bundle(id, trip);
+    if (!res) return payload;
+
+    const etag = `"${createHash('sha256').update(JSON.stringify(payload)).digest('base64url')}"`;
+    res.setHeader('ETag', etag);
+    res.setHeader('Cache-Control', 'private, no-cache');
+
+    const matches = (ifNoneMatch || '')
+      .split(',')
+      .map(tag => tag.trim())
+      .filter(Boolean)
+      .some(tag => tag === '*' || tag.replace(/^W\//, '') === etag);
+    if (matches) {
+      res.status(304);
+      return undefined;
+    }
+    return payload;
   }
 
   @Get(':id/export.ics')
