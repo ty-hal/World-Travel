@@ -332,6 +332,57 @@ describe('TripsController (parity with the legacy /api/trips route)', () => {
     expect(new TripsController(s).bundle(user, '9')).toEqual({ trip: { id: 9 }, days: [] });
   });
 
+  it('GET /:id/bundle sets ETag and returns 304 when If-None-Match matches', () => {
+    const payload = { trip: { id: 9 }, days: [] };
+    const bundle = vi.fn().mockReturnValue(payload);
+    const s = svc({ get: vi.fn().mockReturnValue({ user_id: 1 }), bundle } as Partial<TripsService>);
+    const c = new TripsController(s);
+
+    const res = { setHeader: vi.fn(), status: vi.fn() };
+    expect(c.bundle(user, '9', undefined, res as never)).toBe(payload);
+    expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', 'private, no-cache');
+    const etagCall = res.setHeader.mock.calls.find(([name]) => name === 'ETag');
+    expect(etagCall).toBeDefined();
+    const etag = etagCall![1];
+    expect(etag).toMatch(/^"[^"]+"$/);
+
+    const res304 = { setHeader: vi.fn(), status: vi.fn() };
+    expect(c.bundle(user, '9', etag, res304 as never)).toBeUndefined();
+    expect(res304.status).toHaveBeenCalledWith(304);
+    expect(res304.setHeader).toHaveBeenCalledWith('ETag', etag);
+
+    const weakRes = { setHeader: vi.fn(), status: vi.fn() };
+    expect(c.bundle(user, '9', `W/${etag}`, weakRes as never)).toBeUndefined();
+    expect(weakRes.status).toHaveBeenCalledWith(304);
+
+    const listRes = { setHeader: vi.fn(), status: vi.fn() };
+    expect(c.bundle(user, '9', `"other", ${etag}`, listRes as never)).toBeUndefined();
+    expect(listRes.status).toHaveBeenCalledWith(304);
+
+    const starRes = { setHeader: vi.fn(), status: vi.fn() };
+    expect(c.bundle(user, '9', '*', starRes as never)).toBeUndefined();
+    expect(starRes.status).toHaveBeenCalledWith(304);
+
+    const mismatchRes = { setHeader: vi.fn(), status: vi.fn() };
+    expect(c.bundle(user, '9', '"different"', mismatchRes as never)).toBe(payload);
+    expect(mismatchRes.status).not.toHaveBeenCalled();
+  });
+
+  it('GET /:id/bundle ETag changes when the bundle payload changes', () => {
+    const get = vi.fn().mockReturnValue({ user_id: 1 });
+    const bundle = vi.fn()
+      .mockReturnValueOnce({ trip: { id: 9, title: 'Old' }, days: [] })
+      .mockReturnValueOnce({ trip: { id: 9, title: 'New' }, days: [] });
+    const c = new TripsController(svc({ get, bundle } as Partial<TripsService>));
+    const res1 = { setHeader: vi.fn(), status: vi.fn() };
+    const res2 = { setHeader: vi.fn(), status: vi.fn() };
+    c.bundle(user, '9', undefined, res1 as never);
+    c.bundle(user, '9', undefined, res2 as never);
+    const etag1 = res1.setHeader.mock.calls.find(([name]) => name === 'ETag')![1];
+    const etag2 = res2.setHeader.mock.calls.find(([name]) => name === 'ETag')![1];
+    expect(etag1).not.toBe(etag2);
+  });
+
   describe('POST /:id/cover', () => {
     const file = { filename: 'abc.jpg' } as Express.Multer.File;
     it('404 without access, 403 without permission, 404 raw trip, 400 no file, else returns url', () => {

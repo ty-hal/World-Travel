@@ -82,8 +82,24 @@ function isVideo(file: TripFile): boolean {
 
 /** Fetch bundle + write all entities for one trip into Dexie. */
 async function syncTrip(tripId: number): Promise<void> {
-  const bundle = await tripsApi.bundle(tripId) as TripBundle
+  const existingMeta = await offlineDb.syncMeta.get(tripId)
+  const result = await tripsApi.bundleSync(tripId, existingMeta?.bundleEtag)
 
+  if (result.notModified) {
+    // 304: server confirmed nothing changed — skip all Dexie table writes but
+    // refresh the sync timestamp and preserve the cached ETag/other metadata.
+    await upsertSyncMeta({
+      tripId,
+      lastSyncedAt: Date.now(),
+      status: 'idle',
+      tilesBbox: existingMeta?.tilesBbox ?? null,
+      filesCachedCount: existingMeta?.filesCachedCount ?? 0,
+      bundleEtag: result.etag ?? existingMeta?.bundleEtag ?? null,
+    })
+    return
+  }
+
+  const bundle = result.data as TripBundle
   await upsertTrip(bundle.trip)
   await upsertDays(bundle.days)
   await upsertPlaces(bundle.places)
@@ -100,6 +116,7 @@ async function syncTrip(tripId: number): Promise<void> {
     status: 'idle',
     tilesBbox: null,
     filesCachedCount: 0,
+    bundleEtag: result.etag,
   })
 }
 

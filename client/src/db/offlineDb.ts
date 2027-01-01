@@ -60,6 +60,8 @@ export interface SyncMeta {
   /** Bounding box [minLng, minLat, maxLng, maxLat] of pre-downloaded map tiles */
   tilesBbox: [number, number, number, number] | null;
   filesCachedCount: number;
+  /** ETag of the last successfully fetched trip bundle, used for If-None-Match. */
+  bundleEtag?: string | null;
 }
 
 export interface BlobCacheEntry {
