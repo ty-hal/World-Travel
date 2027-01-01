@@ -645,15 +645,21 @@ describe('getStats — extended', () => {
   });
 
   it('ATLAS-UNIT-010: streak counts consecutive years with trips and firstYear is the earliest', async () => {
-    const { user } = createUser(testDb);
-    const currentYear = new Date().getFullYear();
-    createTrip(testDb, user.id, { title: 'This Year', start_date: `${currentYear}-06-01`, end_date: `${currentYear}-06-10` });
-    createTrip(testDb, user.id, { title: 'Last Year', start_date: `${currentYear - 1}-07-01`, end_date: `${currentYear - 1}-07-10` });
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-31T12:00:00Z'));
+    try {
+      const { user } = createUser(testDb);
+      const currentYear = new Date().getFullYear();
+      createTrip(testDb, user.id, { title: 'This Year', start_date: `${currentYear}-06-01`, end_date: `${currentYear}-06-10` });
+      createTrip(testDb, user.id, { title: 'Last Year', start_date: `${currentYear - 1}-07-01`, end_date: `${currentYear - 1}-07-10` });
 
-    const stats = await getStats(user.id);
+      const stats = await getStats(user.id);
 
-    expect(stats.streak).toBeGreaterThanOrEqual(1);
-    expect(stats.firstYear).toBe(currentYear - 1);
+      expect(stats.streak).toBeGreaterThanOrEqual(1);
+      expect(stats.firstYear).toBe(currentYear - 1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('ATLAS-UNIT-011: tripsThisYear counts only trips whose start_date is in the current year', async () => {

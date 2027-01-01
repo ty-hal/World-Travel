@@ -798,9 +798,17 @@ describe('getStats', () => {
   it('VACAY-SVC-045: used reflects the actual number of entries for that user and year', () => {
     const { user, plan } = setupUserWithPlan();
     const yr = new Date().getFullYear();
+    const dates = Array.from({ length: 30 }, (_, index) => {
+      const day = index + 1;
+      const date = new Date(yr, 8, day);
+      return { day, weekday: date.getDay() };
+    });
+    const monday = dates.find(date => date.weekday === 1)!;
+    const tuesday = dates.find(date => date.weekday === 2)!;
+    const iso = (day: number) => `${yr}-09-${String(day).padStart(2, '0')}`;
 
-    toggleEntry(user.id, plan.id, `${yr}-09-10`, undefined);
-    toggleEntry(user.id, plan.id, `${yr}-09-11`, undefined);
+    toggleEntry(user.id, plan.id, iso(monday.day), undefined);
+    toggleEntry(user.id, plan.id, iso(tuesday.day), undefined);
 
     const stats = getStats(plan.id, yr);
 

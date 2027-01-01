@@ -48,6 +48,11 @@ vi.mock('../../src/config', () => ({
   DEFAULT_LANGUAGE: 'en',
 }));
 vi.mock('../../src/websocket', () => ({ broadcast: vi.fn(), broadcastToUser: vi.fn() }));
+const { checkSsrfSpy } = vi.hoisted(() => ({ checkSsrfSpy: vi.fn() }));
+vi.mock('../../src/utils/ssrfGuard', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/utils/ssrfGuard')>()),
+  checkSsrf: checkSsrfSpy,
+}));
 vi.mock('../../src/services/placeService', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../src/services/placeService')>();
   return {
@@ -85,6 +90,7 @@ beforeEach(() => {
   resetTestDb(testDb);
   resetRateLimits(nestApp);
   invalidatePermissionsCache();
+  checkSsrfSpy.mockReset().mockResolvedValue({ allowed: true });
 });
 
 afterAll(async () => {
